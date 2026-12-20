@@ -3,7 +3,8 @@
 Answers questions about current news from BBC and NPR. It ingests the RSS feeds in
 `config/rss_feeds.yml`, scrapes and chunks the articles, retrieves the most relevant
 chunks with hybrid search (BM25 + FAISS vectors over Gemini embeddings), and has a
-Gemini model answer from those chunks with numbered citations.
+Gemini model answer from those chunks with numbered citations. 
+The aim is to reduce LLM hallucinations by grounding every answer in retrieved, up-to-date source text instead of the model's training data. The model is told to answer only from the supplied chunks and to say when they don't contain the answer, and each claim is cited back to the original article so readers can verify it.
 
 ## Setup
 
