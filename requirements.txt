@@ -1,0 +1,15 @@
+feedparser
+newspaper3k
+beautifulsoup4
+requests
+pytest
+tiktoken
+langchain 
+PyYAML
+spacy
+nltk
+google-genai
+numpy
+faiss-cpu
+rank_bm25
+tqdm

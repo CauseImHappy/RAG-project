@@ -1,0 +1,13 @@
+feeds:
+  - name: BBC News
+    url: http://feeds.bbci.co.uk/news/rss.xml
+    max_articles: 10
+    update_frequency_mins: 30
+    timeout_secs: 10
+
+  - name: NPR News
+    url: https://feeds.npr.org/1001/rss.xml
+    max_articles: 10
+    update_frequency_mins: 30
+    timeout_secs: 10
+

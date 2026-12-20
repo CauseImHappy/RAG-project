@@ -1,0 +1,39 @@
+# RAG news chatbot
+
+Answers questions about current news from BBC and NPR. It ingests the RSS feeds in
+`config/rss_feeds.yml`, scrapes and chunks the articles, retrieves the most relevant
+chunks with hybrid search (BM25 + FAISS vectors over Gemini embeddings), and has a
+Gemini model answer from those chunks with numbered citations.
+
+## Setup
+
+```
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm   # only needed for query_enhancer
+```
+
+### Get a free Gemini API key
+
+1. Go to [Google AI Studio](https://aistudio.google.com/apikey) and sign in with a Google account.
+2. Click **Create API key** and copy it. The free tier needs no credit card.
+3. Set it as an environment variable (never paste it into the code):
+
+```
+export GEMINI_API_KEY=your-key-here        # macOS / Linux
+setx GEMINI_API_KEY "your-key-here"        # Windows (open a new terminal afterwards)
+```
+
+Free-tier limits per model are listed at https://aistudio.google.com/rate-limit.
+Optional settings (models, embedding size) are in `.env.example`.
+
+## Run the chatbot
+
+```
+python -m src.chatbot
+```
+
+## Tests
+
+```
+pytest tests/test_chatbot.py
+```
