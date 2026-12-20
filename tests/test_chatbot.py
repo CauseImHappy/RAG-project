@@ -105,3 +105,49 @@ def test_missing_key_gives_clear_error(monkeypatch):
     gemini_client.get_client.cache_clear()
     with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
         gemini_client.get_client()
+
+
+class FlakyModels:
+    """Fake client whose models fail with the given HTTP codes before succeeding."""
+
+    def __init__(self, failures):
+        self.failures = failures  # model name -> list of error codes to raise, in order
+        self.calls = []
+        self.models = SimpleNamespace(generate_content=self._generate)
+
+    def _generate(self, model, contents, config):
+        from google.genai import errors
+
+        self.calls.append(model)
+        queue = self.failures.get(model, [])
+        if queue:
+            code = queue.pop(0)
+            raise errors.APIError(code, {"error": {"code": code, "message": "fake", "status": "X"}})
+        return SimpleNamespace(text=f"answer from {model}")
+
+
+def test_generate_text_retries_busy_model():
+    from src.gemini_client import generate_text
+
+    client = FlakyModels({"main": [503]})
+    out = generate_text("p", client=client, model="main", fallbacks=["backup"], sleep=lambda s: None)
+    assert out == "answer from main"
+    assert client.calls == ["main", "main"]
+
+
+def test_generate_text_falls_back_when_model_stays_busy():
+    from src.gemini_client import generate_text
+
+    client = FlakyModels({"main": [503, 503, 503], "missing": [404]})
+    out = generate_text("p", client=client, model="main", fallbacks=["missing", "backup"], sleep=lambda s: None)
+    assert out == "answer from backup"
+    assert client.calls == ["main", "main", "main", "missing", "backup"]
+
+
+def test_generate_text_raises_generation_error_when_all_fail():
+    import pytest
+    from src.gemini_client import GenerationError, generate_text
+
+    client = FlakyModels({"main": [429] * 3, "backup": [503] * 3})
+    with pytest.raises(GenerationError):
+        generate_text("p", client=client, model="main", fallbacks=["backup"], sleep=lambda s: None)

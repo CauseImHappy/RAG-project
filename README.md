@@ -24,7 +24,9 @@ setx GEMINI_API_KEY "your-key-here"        # Windows (open a new terminal afterw
 ```
 
 Free-tier limits per model are listed at https://aistudio.google.com/rate-limit.
-Optional settings (models, embedding size) are in `.env.example`.
+Optional settings (models, embedding size) are in `.env.example`. If the chat model is
+busy (HTTP 503/429), the chatbot retries with backoff and then falls back to the models in
+`GEMINI_FALLBACK_MODELS`. To use a different main model, set `GEMINI_CHAT_MODEL`.
 
 ## Run the chatbot
 

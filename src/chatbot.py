@@ -16,7 +16,7 @@ import faiss
 import numpy as np
 import tiktoken
 
-from .gemini_client import generate_batch_embeddings, generate_embedding, generate_text
+from .gemini_client import GenerationError, generate_batch_embeddings, generate_embedding, generate_text
 from .bm25_retriever import BM25Retriever, preprocess
 from .chunking import chunk_text
 from .rss_config import load_rss_feeds_config
@@ -153,6 +153,8 @@ def answer_question(question, index, top_k=5, client=None):
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+    for noisy in ("httpx", "google_genai"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     print("Fetching and indexing the latest news...")
     index = NewsIndex(load_documents())
     print(f"Indexed {len(index.documents)} chunks. Ask a question (empty line to quit).")
@@ -160,7 +162,15 @@ def main():
         question = input("\nYou: ").strip()
         if not question:
             break
-        result = answer_question(question, index)
+        try:
+            result = answer_question(question, index)
+        except GenerationError:
+            print("\nBot: Gemini is busy right now and no backup model answered. Please try again in a minute.")
+            continue
+        except Exception as e:
+            logger.exception("Failed to answer")
+            print(f"\nBot: Sorry, something went wrong ({e}). Please try again.")
+            continue
         print(f"\nBot: {result['answer']}\n\nSources:")
         for s in result["sources"]:
             print(f"  [{s['n']}] {s['title']} ({s['source']}) {s['link']}")
